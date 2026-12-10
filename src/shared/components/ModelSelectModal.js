@@ -202,6 +202,9 @@ export default function ModelSelectModal({
     sortedProviderIds.forEach((providerId) => {
       const alias = getProviderAlias(providerId);
       const providerInfo = allProviders[providerId] || { name: providerId, color: "#666" };
+      // The archived OAuth catalog must never leak back into selectable models
+      // via user-created aliases or custom model placeholders.
+      if (providerInfo.archivedModelCount) return;
       const isCustomProvider = isOpenAICompatibleProvider(providerId) || isAnthropicCompatibleProvider(providerId);
 
       // For provider-as-model kinds (webSearch/webFetch): emit a single entry where value === providerId
@@ -435,6 +438,14 @@ export default function ModelSelectModal({
     return filtered;
   }, [groupedModels, searchQuery, addedModelValues]);
 
+  // Keep usable/normal model groups first; move audited paid/unverified groups
+  // into an explicit section without conflating an unknown free tier with a price.
+  const hasRestrictedTier = (id) => ["paid", "unverified", "retired"].includes(allProviders[id]?.catalogTier);
+  const sortedVisibleGroups = Object.entries(filteredGroups).sort(
+    ([a], [b]) => Number(hasRestrictedTier(a)) - Number(hasRestrictedTier(b))
+  );
+  const firstRestrictedGroupIndex = sortedVisibleGroups.findIndex(([id]) => hasRestrictedTier(id));
+
   const handleSelect = (model) => {
     const value = model?.value || model?.name || model;
     const isAdded = addedModelValues.includes(value);
@@ -524,8 +535,14 @@ export default function ModelSelectModal({
         )}
 
         {/* Provider models */}
-        {Object.entries(filteredGroups).map(([providerId, group]) => (
+        {sortedVisibleGroups.map(([providerId, group], groupIndex) => (
           <div key={providerId}>
+            {groupIndex === firstRestrictedGroupIndex && (
+              <div className="mb-3 mt-3 border-t border-border pt-3">
+                <p className="text-xs font-semibold text-text-main">Modelos pagos / sem gratuito validado</p>
+                <p className="text-[11px] text-text-muted">Pago por token e gratuito não comprovado são situações diferentes. Verifique o custo antes de usar.</p>
+              </div>
+            )}
             {/* Provider header */}
             <div className="flex items-center gap-1.5 mb-1.5 sticky top-0 bg-surface py-0.5">
               <ProviderIcon
@@ -541,6 +558,11 @@ export default function ModelSelectModal({
               <span className="text-[10px] text-text-muted">
                 ({group.models.length})
               </span>
+              {hasRestrictedTier(providerId) && (
+                <span className="text-[10px] text-amber-600 dark:text-amber-400" title={allProviders[providerId]?.catalogStatus}>
+                  {allProviders[providerId]?.catalogTier === "paid" ? "Pago por uso" : "Free não confirmado"}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-1.5">

@@ -51,6 +51,7 @@ source/*
 .cursor/*
 docs/*
 !docs/ARCHITECTURE.md
+!docs/ANTIGRAVITY-ARQUIVADO-RISCO-E-PROTOCOLO-2026-12-10.md
 test/*
 open-sse/test/*
 RM.vn.md

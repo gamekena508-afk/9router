@@ -1,7 +1,12 @@
 export default {
   id: "mimo-free",
   priority: 50,
-  hasFree: true,
+  // Mission 03: the provider's free trial ended on 2026-07-26;
+  // a historical real call returned HTTP 502. Archive, do not label it paid.
+  hasFree: false,
+  catalogTier: "retired",
+  catalogStatus: "Oferta MiMo Code Free encerrada em 26/07/2026. Teste histórico HTTP 502; causa técnica exata não comprovada.",
+  archivedModelCount: 1,
   alias: "mmf",
   uiAlias: "mmf",
   display: {

@@ -277,17 +277,29 @@ export default function ProvidersPage() {
     }))
     .filter((p) => matchSearch(p.name));
 
+  // Commercial tier is distinct from OAuth/API-key authentication. Audited
+  // providers with no confirmed working free access must not appear under Free.
+  // A provider only leaves Free when the audit supports that decision.
+  // This does not change the provider's actual authentication transport.
+  const isPaidOrUnverified = (info) =>
+    ["paid", "unverified", "retired"].includes(info.catalogTier);
+
   const oauthEntries = sortByPriority(
-    Object.entries(OAUTH_PROVIDERS).filter(([, info]) => !info.hidden && matchSearch(info.name)),
+    Object.entries(OAUTH_PROVIDERS).filter(([, info]) => !info.hidden && !isPaidOrUnverified(info) && !info.freeTierAvailable && matchSearch(info.name)),
+    "oauth",
+  );
+  const oauthFreeTierEntries = sortByPriority(
+    Object.entries(OAUTH_PROVIDERS).filter(([, info]) => !info.hidden && !isPaidOrUnverified(info) && info.freeTierAvailable && matchSearch(info.name)),
     "oauth",
   );
   const freeEntries = Object.entries(FREE_PROVIDERS)
-    .filter(([, info]) => !info.hidden && matchSearch(info.name))
+    .filter(([, info]) => !info.hidden && !isPaidOrUnverified(info) && matchSearch(info.name))
     .sort(([, a], [, b]) => (b.noAuth ? 1 : 0) - (a.noAuth ? 1 : 0));
   const freeTierEntries = sortByPriority(
     Object.entries(FREE_TIER_PROVIDERS).filter(
       ([, info]) =>
         !info.hidden &&
+        !isPaidOrUnverified(info) &&
         matchSearch(info.name) &&
         (info.serviceKinds ?? ["llm"]).includes("llm"),
     ),
@@ -298,6 +310,7 @@ export default function ProvidersPage() {
     .filter(
       ([, info]) =>
         !info.hidden &&
+        !isPaidOrUnverified(info) &&
         (info.serviceKinds ?? ["llm"]).includes("llm") &&
         matchSearch(info.name),
     )
@@ -307,6 +320,23 @@ export default function ProvidersPage() {
       if (ca !== cb) return ca - cb;
       return (a.name || "").localeCompare(b.name || "");
     });
+  // Retain provider cards and connections in a separate, honest commercial
+  // classification instead of advertising unverified routes as Free Tier.
+  const paidOrUnverifiedEntries = [
+    ...Object.entries(FREE_PROVIDERS)
+      .filter(([, info]) => !info.hidden && isPaidOrUnverified(info) && matchSearch(info.name))
+      .map(([key, info]) => ({ key, info, authType: "noAuth" })),
+    ...sortByPriority(
+      Object.entries(OAUTH_PROVIDERS).filter(([, info]) => !info.hidden && isPaidOrUnverified(info) && matchSearch(info.name)),
+      "oauth",
+    ).map(([key, info]) => ({ key, info, authType: "oauth" })),
+    ...sortByPriority(
+      [...Object.entries(FREE_TIER_PROVIDERS), ...Object.entries(APIKEY_PROVIDERS)]
+        .filter(([, info]) => !info.hidden && isPaidOrUnverified(info) && matchSearch(info.name)),
+      "apikey",
+    ).map(([key, info]) => ({ key, info, authType: "apikey" })),
+  ];
+
   const isApikeySearching = !!searchQuery.trim();
   const visibleApikeyEntries =
     isApikeySearching || showAllApikey
@@ -325,8 +355,10 @@ export default function ProvidersPage() {
 
   const hasAnyResult =
     oauthEntries.length > 0 ||
+    oauthFreeTierEntries.length > 0 ||
     freeEntries.length > 0 ||
     freeTierEntries.length > 0 ||
+    paidOrUnverifiedEntries.length > 0 ||
     apikeyEntries.length > 0 ||
     compatibleProviders.length > 0 ||
     anthropicCompatibleProviders.length > 0;
@@ -439,7 +471,7 @@ export default function ProvidersPage() {
       )}
 
       {/* Free Tier Providers */}
-      {(freeEntries.length > 0 || freeTierEntries.length > 0) && (
+      {(freeEntries.length > 0 || freeTierEntries.length > 0 || oauthFreeTierEntries.length > 0) && (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
@@ -495,8 +527,68 @@ export default function ProvidersPage() {
               onToggle={(active) => handleToggleProvider(key, "apikey", active)}
             />
           ))}
+          {oauthFreeTierEntries.map(([key, info]) => (
+            <ProviderCard
+              key={key}
+              providerId={key}
+              provider={info}
+              stats={getProviderStats(key, "oauth")}
+              authType="oauth"
+              onToggle={(active) => handleToggleProvider(key, "oauth", active)}
+            />
+          ))}
         </div>
       </div>
+      )}
+
+      {/* Modelos pagos e modelos antes apresentados como Free, mas não homologados. */}
+      {paidOrUnverifiedEntries.length > 0 && (
+        <div className="flex flex-col gap-4" data-testid="paid-or-unverified-providers">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg sm:text-xl font-semibold leading-tight">
+              Pagos, encerrados e sem gratuito homologado
+            </h2>
+            <p className="text-xs text-text-muted">
+              Pago por uso é diferente de gratuito não comprovado. Falhas de autenticação,
+              timeout e cotas desconhecidas não são prova de preço nem defeito do modelo.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+            {paidOrUnverifiedEntries.map(({ key, info, authType }) => (
+              <div key={key} className="min-w-0 space-y-2">
+                {authType === "oauth" || authType === "noAuth" ? (
+                  <ProviderCard
+                    providerId={key}
+                    provider={info}
+                    stats={getProviderStats(key, "oauth")}
+                    authType={authType === "noAuth" ? "free" : "oauth"}
+                    onToggle={(active) => handleToggleProvider(key, "oauth", active)}
+                  />
+                ) : (
+                  <ApiKeyProviderCard
+                    providerId={key}
+                    provider={info}
+                    stats={getProviderStats(key, "apikey")}
+                    authType="apikey"
+                    onToggle={(active) => handleToggleProvider(key, "apikey", active)}
+                  />
+                )}
+                <div className="px-2 text-xs text-text-muted">
+                  <span className="mr-2 text-text-muted">
+                    {authType === "apikey" ? "API Key" : authType === "oauth" ? "OAuth" : "Sem chave"}
+                  </span>
+                  <span className="font-medium text-text-main">
+                    {info.catalogTier === "paid" ? "Pago por uso" : info.catalogTier === "retired" ? "Encerrado" : "Gratuito não homologado"}
+                  </span>
+                  {Number.isInteger(info.archivedModelCount) && (
+                    <span className="ml-2">· {info.archivedModelCount} modelos arquivados</span>
+                  )}
+                  {info.catalogStatus && <p className="mt-1 leading-relaxed">{info.catalogStatus}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* API Key Providers — fixed list */}
@@ -674,6 +766,8 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle }) {
                       Disabled
                     </span>
                   </Badge>
+                ) : provider.catalogTier === "retired" ? (
+                  <Badge variant="default" size="sm">Encerrado</Badge>
                 ) : isNoAuth ? (
                   <Badge variant="success" size="sm" dot>Ready</Badge>
                 ) : (

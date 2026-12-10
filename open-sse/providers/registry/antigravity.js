@@ -5,6 +5,11 @@ export default {
   priority: 20,
   alias: "ag",
   uiAlias: "ag",
+  // Quarantined: quota shown in UI does not prove safe/working proxy access.
+  freeTierAvailable: false,
+  catalogTier: "unverified",
+  archivedModelCount: 10,
+  catalogStatus: "Arquivado: proxy OAuth arriscado, timeout e erro 403 na conexão; 0 modelos homologados.",
   display: {
     name: "Antigravity",
     icon: "rocket_launch",
@@ -43,19 +48,11 @@ export default {
     clientId: "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com",
     clientSecret: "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",
   },
-  models: [
-    { id: "gemini-3-flash-agent", name: "Gemini 3.5 Flash (High)" },
-    { id: "gemini-3.5-flash-low", name: "Gemini 3.5 Flash (Medium)" },
-    { id: "gemini-3.5-flash-extra-low", name: "Gemini 3.5 Flash (Low)" },
-    { id: "gemini-pro-agent", name: "Gemini 3.1 Pro (High)" },
-    { id: "gemini-3.1-pro-low", name: "Gemini 3.1 Pro (Low)" },
-    { id: "claude-sonnet-4-6", name: "Claude Sonnet 4.6 (Thinking)" },
-    { id: "claude-opus-4-6-thinking", name: "Claude Opus 4.6 (Thinking)" },
-    { id: "gpt-oss-120b-medium", name: "GPT-OSS 120B (Medium)" },
-    { id: "gemini-3-flash", name: "Gemini 3 Flash", thinking: false },
-    // Image generation models
-    { id: "gemini-3.1-flash-image", name: "Gemini 3.1 Flash (Image)", kind: "image", imageGen: true, capabilities: ["textToImage"] },
-  ],
+  // Catalog quarantine (2026-12-10): OAuth proxy risk + unsuccessful gateway
+  // smoke. Preserve provider/connectors for read-only diagnosis; do not advertise
+  // unverified models. Archived IDs and native-protocol comparison:
+  // docs/ANTIGRAVITY-ARQUIVADO-RISCO-E-PROTOCOLO-2026-12-10.md
+  models: [],
   oauth: {
     authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
     tokenUrl: "https://oauth2.googleapis.com/token",

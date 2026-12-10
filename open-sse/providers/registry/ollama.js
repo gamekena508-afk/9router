@@ -1,7 +1,11 @@
 export default {
   id: "ollama",
   priority: 30,
-  hasFree: true,
+  // Mission 03: official cloud API is billed per token; two routes returned HTTP 402.
+  // Keep the connection and models, but do not advertise this provider as usable Free Tier.
+  hasFree: false,
+  catalogTier: "paid",
+  catalogStatus: "Pago por token (Ollama Cloud); 2 rotas retornaram HTTP 402, outras sem homologação gratuita.",
   alias: "ollama",
   display: {
     name: "Ollama Cloud",
@@ -10,7 +14,7 @@ export default {
     textIcon: "OL",
     website: "https://ollama.com",
     notice: {
-      text: "Free tier: light usage, 1 cloud model at a time (limits reset every 5h & 7d). Pro $20/mo · Max $100/mo.",
+      text: "Ollama Cloud is billed per token. Free monthly subscription does not guarantee free requests; verify included credits before calling. Recent 9Router probes returned HTTP 402.",
       apiKeyUrl: "https://ollama.com/settings/keys",
     },
   },

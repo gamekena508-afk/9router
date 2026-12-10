@@ -26,6 +26,11 @@ function buildProviderEntry(r) {
     ...mediaFields,
     ...(r.priority !== undefined ? { priority: r.priority } : {}),
     ...(r.hasFree ? { hasFree: true } : {}),
+    ...(r.freeTierAvailable ? { freeTierAvailable: true } : {}),
+    // Billing/access classification is separate from OAuth vs API-key transport.
+    ...(r.catalogTier ? { catalogTier: r.catalogTier } : {}),
+    ...(r.catalogStatus ? { catalogStatus: r.catalogStatus } : {}),
+    ...(Number.isInteger(r.archivedModelCount) ? { archivedModelCount: r.archivedModelCount } : {}),
     ...(r.thinkingConfig ? { thinkingConfig: r.thinkingConfig } : {}),
     ...(r.regions ? { regions: r.regions, defaultRegion: r.defaultRegion } : {}),
     ...(r.hasProviderSpecificData ? { hasProviderSpecificData: true } : {}),

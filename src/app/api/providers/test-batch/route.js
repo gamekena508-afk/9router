@@ -4,12 +4,17 @@ import {
   FREE_PROVIDERS,
   OAUTH_PROVIDERS,
   APIKEY_PROVIDERS,
+  FREE_TIER_PROVIDERS,
   OPENAI_COMPATIBLE_PREFIX,
   ANTHROPIC_COMPATIBLE_PREFIX,
 } from "@/shared/constants/providers";
 import { testSingleConnection } from "../[id]/test/testUtils.js";
 
 function getAuthGroup(providerId, connection = null) {
+  // Never include providers reclassified by the audit in bulk Free/OAuth/API-key
+  // test buttons: doing so may consume paid credits or retry a risky OAuth proxy.
+  const tier = (OAUTH_PROVIDERS[providerId] || FREE_TIER_PROVIDERS[providerId] || APIKEY_PROVIDERS[providerId] || FREE_PROVIDERS[providerId])?.catalogTier;
+  if (["paid", "unverified", "retired"].includes(tier)) return tier;
   // Prioritize authType from connection if available
   if (connection?.authType) {
     if (connection.authType === "oauth") {
@@ -63,7 +68,8 @@ export async function POST(request) {
     } else if (mode === "compatible") {
       connectionsToTest = allConnections.filter((c) => isCompatibleProvider(c.provider));
     } else if (mode === "all") {
-      connectionsToTest = allConnections;
+      // A broad batch is not permission to spend credits or probe archived OAuth accounts.
+      connectionsToTest = allConnections.filter((c) => !["paid", "unverified", "retired"].includes(getAuthGroup(c.provider, c)));
     } else {
       return NextResponse.json(
         { error: "Invalid mode. Use: provider, oauth, free, apikey, compatible, all" },
