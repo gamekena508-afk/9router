@@ -119,6 +119,17 @@ const INTERNAL_MODELS_FETCH_HEADER = "x-9r-internal-models-fetch";
 // LLM kind sentinel — combos/models with no explicit kind default to LLM
 const LLM_KIND = "llm";
 
+// Archived providers remain in the database for history but are not part of
+// the advertised model catalog, including per-account enabled model IDs.
+// This is a presentation boundary, not a credential deletion or billing change.
+const isArchivedProvider = (providerId) => {
+  const provider = AI_PROVIDERS[providerId];
+  return provider?.hidden === true && provider?.catalogTier === "retired";
+};
+const isArchivedProviderAlias = (alias) =>
+  Object.entries(AI_PROVIDERS).some(([id, provider]) =>
+    isArchivedProvider(id) && (alias === id || alias === provider.alias));
+
 // Map per-model `type` field (in PROVIDER_MODELS) to service kind.
 // Models without `type` are treated as LLM.
 const MODEL_TYPE_TO_KIND = {
@@ -296,6 +307,7 @@ export async function buildModelsList(kindFilter, options = {}) {
     );
     for (const [alias, providerModels] of Object.entries(PROVIDER_MODELS)) {
       const providerId = aliasToProviderId[alias] || alias;
+      if (isArchivedProvider(providerId)) continue;
       if (!providerMatchesKinds(providerId, kindFilter)) continue;
       for (const model of providerModels) {
         if (!kindFilter.includes(modelKind(model))) continue;
@@ -313,7 +325,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       // Custom models without active connection are LLM-only by current schema
       if (!kindFilter.includes(LLM_KIND)) continue;
       const providerAlias = customModel.providerAlias;
-      if (!providerAlias) continue;
+      if (!providerAlias || isArchivedProviderAlias(providerAlias)) continue;
 
       const modelId = String(customModel.id).trim();
       if (!modelId) continue;
@@ -326,6 +338,7 @@ export async function buildModelsList(kindFilter, options = {}) {
     }
   } else {
     for (const [providerId, conn] of activeConnectionByProvider.entries()) {
+      if (isArchivedProvider(providerId)) continue;
       if (!providerMatchesKinds(providerId, kindFilter)) continue;
 
       const staticAlias = PROVIDER_ID_TO_ALIAS[providerId] || providerId;
