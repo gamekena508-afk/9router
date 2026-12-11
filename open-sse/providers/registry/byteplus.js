@@ -8,6 +8,8 @@ export default {
   uiAlias: "bpm",
   // Free-only mode and remaining trial credits were not verified on the account.
   // This is not proof that all BytePlus models require payment.
+  // Expose under API Key Providers, never in the advertised Free section.
+  catalogSection: "apiProviders",
   catalogTier: "unverified",
   catalogStatus: "Gratuidade não comprovada nesta conta; evitar inferência cobrável sem Free Tokens Only e saldo verificados.",
   display: {
@@ -21,7 +23,7 @@ export default {
       apiKeyUrl: "https://console.byteplus.com/ark/region:ark+ap-southeast-1/apiKey",
     },
   },
-  category: "freeTier",
+  category: "apikey",
   transport: {
     baseUrl: "https://ark.ap-southeast.bytepluses.com/api/coding/v3/chat/completions",
     headers: {},

@@ -29,6 +29,7 @@ function buildProviderEntry(r) {
     ...(r.freeTierAvailable ? { freeTierAvailable: true } : {}),
     // Billing/access classification is separate from OAuth vs API-key transport.
     ...(r.catalogTier ? { catalogTier: r.catalogTier } : {}),
+    ...(r.catalogSection ? { catalogSection: r.catalogSection } : {}),
     ...(r.catalogStatus ? { catalogStatus: r.catalogStatus } : {}),
     ...(Number.isInteger(r.archivedModelCount) ? { archivedModelCount: r.archivedModelCount } : {}),
     ...(r.thinkingConfig ? { thinkingConfig: r.thinkingConfig } : {}),

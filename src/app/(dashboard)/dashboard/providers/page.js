@@ -282,7 +282,8 @@ export default function ProvidersPage() {
   // A provider only leaves Free when the audit supports that decision.
   // This does not change the provider's actual authentication transport.
   const isPaidOrUnverified = (info) =>
-    ["paid", "unverified", "retired"].includes(info.catalogTier);
+    ["paid", "unverified", "retired"].includes(info.catalogTier) &&
+    info.catalogSection !== "apiProviders";
 
   const oauthEntries = sortByPriority(
     Object.entries(OAUTH_PROVIDERS).filter(([, info]) => !info.hidden && !isPaidOrUnverified(info) && !info.freeTierAvailable && matchSearch(info.name)),
@@ -910,6 +911,11 @@ function ApiKeyProviderCard({
                       <Badge variant="default" size="sm">
                         Messages
                       </Badge>
+                    )}
+                    {provider.catalogTier === "unverified" && (
+                      <span className="text-[10px] text-amber-600 dark:text-amber-400" title={provider.catalogStatus}>
+                        Gratuidade não confirmada
+                      </span>
                     )}
                     {errorTime && (
                       <span className="text-text-muted">{errorTime}</span>

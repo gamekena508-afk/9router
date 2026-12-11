@@ -27,10 +27,15 @@ assert.equal(PROVIDER_MODELS.ag.length, 0);
 assert.equal(antigravity.display.deprecationNotice, "RISK_NOTICE");
 assert.ok(antigravity.oauth, "archiving must preserve OAuth definition");
 
-assert.equal(ollama.catalogTier, "paid");
+assert.equal(ollama.catalogTier, "retired");
 assert.equal(ollama.hasFree, false);
-assert.ok(ollama.models.length > 0, "keep all existing Ollama models intact");
+assert.equal(ollama.category, "apikey");
+assert.equal(ollama.hidden, true, "Ollama fully archived by user's request");
+assert.equal(ollama.models.length, 0, "No usable Ollama offers may remain");
+assert.equal(PROVIDER_MODELS.ollama.length, 0);
 assert.equal(byteplus.catalogTier, "unverified");
+assert.equal(byteplus.category, "apikey", "BytePlus must be API Key Provider, not Free Tier");
+assert.equal(byteplus.catalogSection, "apiProviders");
 assert.ok(byteplus.models.length > 0, "keep BytePlus candidates in catalog");
 assert.equal(groq.category, "freeTier");
 assert.ok(groq.models.length > 0, "keep Groq free catalogue");
@@ -49,13 +54,14 @@ assert.equal(openCodeFree.catalogTier, undefined, "do not reclassify OpenCode Fr
 
 // Classification is an interface/status concern, NOT a billing or transport change.
 assert.equal(ollama.transport.format, "ollama");
-assert.equal(byteplus.category, "freeTier");
+assert.equal(byteplus.category, "apikey");
 assert.equal(antigravity.category, "oauth");
 
 console.log(JSON.stringify({
   result: "OK",
-  paymentConfirmed: ["ollama"],
-  freeAccessUnverifiedOrArchived: ["antigravity", "byteplus"],
+  paidProviderArchived: ["ollama"],
+  apiKeyProvidersWithUnverifiedFreeAccess: ["byteplus"],
+  freeAccessUnverifiedOrArchived: ["antigravity"],
   retiredNoAuth: ["mimo-free"],
   freeProvidersPreserved: ["groq", "nvidia", "codex", "opencode"],
   antigravityActiveModels: PROVIDER_MODELS.ag.length,
